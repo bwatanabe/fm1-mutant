@@ -105,8 +105,7 @@ at most 240×124, so a screen is drawn in strips. Fonts: `FONT_S` (16 px), `FONT
   X0X 1.0.9): at the loader's levels some units misread flash and SRAM.
 
 The package format, the loader and the OTA protocol are those of SLOOP / ORBIT, so GATOR installs and is replaced
-the same way they are. The USB descriptors stay Felucca's (VID:PID 1209:0001, "Felucca") so that the installers find
-the device.
+the same way they are. Combined Mutant v0.10.1 uses the USB product name "FM-1 Mutant" (device version 3.02), while retaining Felucca's USB VID:PID 1209:0001, MIDI descriptors, and OTA protocol. The updater still recognizes it through the `FM-1` name filter; the loader remains "Felucca Update" (1209:0002). Disconnect other FM-1s during an install: the Web updater selects the first compatible device.
 
 | If | Then |
 |---|---|

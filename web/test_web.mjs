@@ -73,8 +73,8 @@ class Port {
 // bus and comes back as the loader, which reads the whole image (twice when `passes` is 2, as the CRC retry does),
 // asks 0xF0000000 and comes back as the new firmware
 class FakeFM1 {
-    constructor(access, image, { appId, loaderId = "ota-FM-1_900", newId, passes = 1, dropAt = -1 }) {
-        Object.assign(this, { access, image, appId, loaderId, newId, passes, dropAt });
+    constructor(access, image, { appId, loaderId = "ota-FM-1_900", newId, passes = 1, dropAt = -1, appName = "Felucca", newName = appName }) {
+        Object.assign(this, { access, image, appId, loaderId, newId, passes, dropAt, appName, newName });
         this.served = new Uint8Array(image.length);
         this.mismatch = 0;
         this.badChk = 0;
@@ -82,8 +82,7 @@ class FakeFM1 {
         this.pending = null;
         this.attach(appId, "app");
     }
-    attach(id, role) {
-        const name = role === "loader" ? "ota-FM-1" : "Felucca";
+    attach(id, role, name = role === "loader" ? "ota-FM-1" : this.appName) {
         const out = new Port(name, (b) => this.rx(b));
         const inp = new Port(name, () => null);
         this.role = role;
@@ -134,7 +133,7 @@ class FakeFM1 {
             return;
         }
         if (r.addr === 0xF0000000) {
-            this.detach(() => this.attach(this.newId, "app"), 300);
+            this.detach(() => this.attach(this.newId, "app", this.newName), 300);
             return;
         }
         this.reads++;
@@ -160,10 +159,11 @@ ok(unpack7(pack7(bytes)).slice(0, 300).every((b, i) => b === bytes[i]), "pack7 /
 
 {
     const access = {};
-    const dev = new FakeFM1(access, image, { appId: "FM-1_900", newId: product, passes: 2 });
+    const dev = new FakeFM1(access, image, { appId: "FM-1_900", newId: product, passes: 2, newName: "FM-1 Mutant" });
     const steps = [];
     const id = await new Updater(access, quiet).install(image, product, (k) => steps.push(k));
     ok(id === product, `install: the FM-1 comes back as ${id}`);
+    ok([...access.inputs.values()][0]?.name === "FM-1 Mutant", "install: rediscovered renamed Mutant endpoint");
     ok(dev.mismatch === 0 && dev.badChk === 0, `install: ${dev.reads} reads, every byte and checksum as the package`);
     ok(sha(dev.served) === sha(image), "install: the loader received the whole image");
     ok(["start", "verify", "loader", "write", "reboot", "done"].every((k) => steps.includes(k)), "install: every step reported");
@@ -178,7 +178,7 @@ ok(unpack7(pack7(bytes)).slice(0, 300).every((b, i) => b === bytes[i]), "pack7 /
 
 {
     const access = {};
-    const dev = new FakeFM1(access, image, { appId: "FM-1_900", newId: product, dropAt: 300 });
+    const dev = new FakeFM1(access, image, { appId: "FM-1_900", newId: product, dropAt: 300, appName: "FM-1 Mutant" });
     const up = new Updater(access, quiet);
     const first = await up.install(image, product, quiet).then(() => "done", (e) => e.code);
     ok(first === "lost" || first === "stopped", `a drop mid-write fails as ${first}`);

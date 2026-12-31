@@ -5,7 +5,7 @@ name: ci
 
 on:
   push:
-    branches: [main, feature/felucca-lofi, feature/plaits-lofi, feature/jiant-formant, feature/lofi-formant, feature/chip-vox-motion, feature/jiant-animal, feature/animal-formant, feature/studio-mutant-v09, feature/performance-v091, feature/patch-library-clock-v010]
+    branches: [main, feature/felucca-lofi, feature/plaits-lofi, feature/jiant-formant, feature/lofi-formant, feature/chip-vox-motion, feature/jiant-animal, feature/animal-formant, feature/studio-mutant-v09, feature/performance-v091, feature/patch-library-clock-v010, feature/mutant-usb-identity]
   pull_request:
   workflow_dispatch:
 
@@ -148,25 +148,37 @@ jobs:
           path: build/mutant-site/
           if-no-files-found: error
 
-      - name: Compile combined v0.10 web firmware
-        if: github.ref == 'refs/heads/feature/patch-library-clock-v010'
+      - name: Compile combined v0.10.1 web firmware
+        if: github.ref == 'refs/heads/feature/patch-library-clock-v010' || github.ref == 'refs/heads/feature/mutant-usb-identity' || github.head_ref == 'feature/mutant-usb-identity'
         run: |
           set -euo pipefail
           ./build.sh --app gator --name mutant
           node web/test_web.mjs build/mutant.fwsc
-          python3 web/make_mutant_site.py --version "v0.10-dev-${GITHUB_SHA:0:7}"
+          python3 - <<'PY'
+          from pathlib import Path
+          app = Path("build/app.bin").read_bytes()
+          loader = Path("build/loader/loader.bin").read_bytes()
+          def desc(s):
+              payload = s.encode("utf-16le")
+              return bytes([len(payload) + 2, 3]) + payload
+          assert desc("FM-1 Mutant") in app, "Mutant USB product missing"
+          assert bytes([18, 1, 16, 1, 0, 0, 0, 64, 9, 18, 1, 0, 2, 3, 1, 2, 0, 1]) in app, "Mutant USB VID/PID/bcdDevice mismatch"
+          assert desc("Felucca Update") in loader, "loader USB product changed"
+          print("USB identity descriptors verified in target binaries")
+          PY
+          python3 web/make_mutant_site.py --version "v0.10.1-dev-${GITHUB_SHA:0:7}"
           (cd build/mutant-site/firmware && sha256sum -c SHA256SUMS)
       - name: Upload v0.10 experimental firmware
-        if: github.ref == 'refs/heads/feature/patch-library-clock-v010'
+        if: github.ref == 'refs/heads/feature/patch-library-clock-v010' || github.ref == 'refs/heads/feature/mutant-usb-identity' || github.head_ref == 'feature/mutant-usb-identity'
         uses: actions/upload-artifact@v4
         with:
-          name: mutant-v010-firmware-test
+          name: mutant-v0101-usb-firmware-test
           path: build/mutant.fwsc
           if-no-files-found: error
       - name: Upload v0.10 preview site
-        if: github.ref == 'refs/heads/feature/patch-library-clock-v010'
+        if: github.ref == 'refs/heads/feature/patch-library-clock-v010' || github.ref == 'refs/heads/feature/mutant-usb-identity' || github.head_ref == 'feature/mutant-usb-identity'
         uses: actions/upload-artifact@v4
         with:
-          name: mutant-v010-preview-site
+          name: mutant-v0101-usb-preview-site
           path: build/mutant-site/
           if-no-files-found: error

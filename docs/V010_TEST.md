@@ -61,3 +61,9 @@ On your OP-XY, enable MIDI clock output for clocked mode and send CC27 to switch
 ## After v0.10
 
 Regroup on whether named storage and tempo make sessions more usable. Potential subsequent work: safe bank import/export (before frequent format changes), MIDI Program Change preset recall, more refined target interpolation, selective mutation targets, or gesture mapping for Theremini antenna CCs and SPD-SX pads. No additional engine imports are planned by default.
+
+## v0.10.1-dev: USB identity for WWS
+
+This patch changes the combined Mutant app's USB product string to `FM-1 Mutant` and device-release number to 3.02. The VID/PID (1209:0001), class-compliant MIDI interface, MIDI channel settings, sound-bank format, update protocol, and loader identity are unchanged. It does not add USB audio or change the synth.
+
+Install the experimental `mutant.fwsc` artifact using **Install selected file** in the existing Mutant installer, with **Dock and all other FM-1s unplugged** (the updater auto-discovers the first compatible device). After reboot, confirm v0.10.1-dev on the splash, `FM-1 Mutant` in System Information, and a distinct MIDI endpoint with both units connected. macOS may retain an older CoreMIDI display name; the new device release value helps make descriptor changes visible but is not a guarantee. Confirm the saved MIDI channel, named presets, a note on channel 16, and mutation CC40–49. Then with just Mutant connected, verify the installer still detects the device without initiating a write. Keep the previous v0.10 build available; the bank format has not changed.
