@@ -248,6 +248,8 @@ def build_app():
         if v in ("0", "1"):
             flags.append(f"-D{flag}={v}")
     flags += name_flags()
+    if APP == "gator":  # the combined FM-1 Mutant app in this fork; leave demo and legacy app unchanged
+        flags.append("-DFW_MUTANT_USB_ID=1")
     flags.append(f'-DFELUCCA_ID="{PRODUCT}"')
     if VERSION:
         flags.append(f'-DFW_VERSION="{VERSION}"')
