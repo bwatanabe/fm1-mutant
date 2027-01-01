@@ -220,14 +220,17 @@ static int host_command(char *line)
         preset_select(bank.current);
     }
     if (str_eq(cmd, "library_state")) {
+        uint32_t flash_hash = 2166136261u, i;
+        for (i = 0; i < host_store_len[0]; ++i)
+            flash_hash = (flash_hash ^ ((const uint8_t *)host_store[0])[i]) * 16777619u;
         printf("LIB used=%08x ver=%u current=%u slot=%u page=%u "
-               "name=%s patch3=%d bytes=%u legacy=%u\n",
+               "name=%s patch3=%d bytes=%u legacy=%u flashhash=%08x\n",
                bank.used, bank.version, bank.current, save_slot, page,
                bank.names[save_slot], bank.preset[3].harmonics,
                host_store_len[0],
                (unsigned)(sizeof bank.magic + sizeof bank.version +
                sizeof bank.current + sizeof bank.global +
-               LEGACY_PRESETS * sizeof(macro_patch_t)));
+               LEGACY_PRESETS * sizeof(macro_patch_t)), flash_hash);
     }
     /* Simulate the device-config load stage of a power-cycle; test that
      * setting flash object 1 was written and can be recovered independently
