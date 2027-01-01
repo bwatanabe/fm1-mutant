@@ -5,7 +5,7 @@ name: ci
 
 on:
   push:
-    branches: [main, feature/felucca-lofi, feature/plaits-lofi, feature/jiant-formant, feature/lofi-formant, feature/chip-vox-motion, feature/jiant-animal, feature/animal-formant, feature/studio-mutant-v09, feature/performance-v091, feature/patch-library-clock-v010, feature/mutant-usb-identity]
+    branches: [main, feature/felucca-lofi, feature/plaits-lofi, feature/jiant-formant, feature/lofi-formant, feature/chip-vox-motion, feature/jiant-animal, feature/animal-formant, feature/studio-mutant-v09, feature/performance-v091, feature/patch-library-clock-v010, feature/mutant-usb-identity, feature/midi-preset-recall-v0102]
   pull_request:
   workflow_dispatch:
 
@@ -103,6 +103,8 @@ jobs:
           python3 tools/sim.py host/patch-library.sim > build/host/out/patch-library.log
           python3 tools/sim.py host/mutation-clock.sim > build/host/out/mutation-clock.log
           python3 tools/check_library_clock.py
+          python3 tools/sim.py host/midi-preset-recall.sim > build/host/out/midi-preset-recall.log
+          python3 tools/check_midi_preset_recall.py
           python3 tools/sim.py --app demo
           python3 tools/sim.py --app mutant
           python3 tools/sim.py --test
@@ -148,8 +150,8 @@ jobs:
           path: build/mutant-site/
           if-no-files-found: error
 
-      - name: Compile combined v0.10.1 web firmware
-        if: github.ref == 'refs/heads/feature/patch-library-clock-v010' || github.ref == 'refs/heads/feature/mutant-usb-identity' || github.head_ref == 'feature/mutant-usb-identity'
+      - name: Compile combined v0.10 experimental web firmware
+        if: github.ref == 'refs/heads/feature/patch-library-clock-v010' || github.ref == 'refs/heads/feature/mutant-usb-identity' || github.head_ref == 'feature/mutant-usb-identity' || github.ref == 'refs/heads/feature/midi-preset-recall-v0102' || github.head_ref == 'feature/midi-preset-recall-v0102'
         run: |
           set -euo pipefail
           ./build.sh --app gator --name mutant
@@ -166,19 +168,25 @@ jobs:
           assert desc("Felucca Update") in loader, "loader USB product changed"
           print("USB identity descriptors verified in target binaries")
           PY
-          python3 web/make_mutant_site.py --version "v0.10.1-dev-${GITHUB_SHA:0:7}"
+          if [[ "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}" == feature/midi-preset-recall-v0102 ]]; then
+            python3 web/make_mutant_site.py --version "v0.10.2-dev-${GITHUB_SHA:0:7}"
+          else
+            python3 web/make_mutant_site.py --version "v0.10.1-dev-${GITHUB_SHA:0:7}"
+          fi
           (cd build/mutant-site/firmware && sha256sum -c SHA256SUMS)
       - name: Upload v0.10 experimental firmware
-        if: github.ref == 'refs/heads/feature/patch-library-clock-v010' || github.ref == 'refs/heads/feature/mutant-usb-identity' || github.head_ref == 'feature/mutant-usb-identity'
+        if: github.ref == 'refs/heads/feature/patch-library-clock-v010' || github.ref == 'refs/heads/feature/mutant-usb-identity' || github.head_ref == 'feature/mutant-usb-identity' || github.ref == 'refs/heads/feature/midi-preset-recall-v0102' || github.head_ref == 'feature/midi-preset-recall-v0102'
         uses: actions/upload-artifact@v4
         with:
-          name: mutant-v0101-usb-firmware-test
-          path: build/mutant.fwsc
+          name: ${{ (github.ref == 'refs/heads/feature/midi-preset-recall-v0102' || github.head_ref == 'feature/midi-preset-recall-v0102') && 'mutant-v0102-preset-firmware-test' || 'mutant-v0101-usb-firmware-test' }}
+          path: |
+            build/mutant.fwsc
+            build/host/out/midi-preset-recall.log
           if-no-files-found: error
       - name: Upload v0.10 preview site
-        if: github.ref == 'refs/heads/feature/patch-library-clock-v010' || github.ref == 'refs/heads/feature/mutant-usb-identity' || github.head_ref == 'feature/mutant-usb-identity'
+        if: github.ref == 'refs/heads/feature/patch-library-clock-v010' || github.ref == 'refs/heads/feature/mutant-usb-identity' || github.head_ref == 'feature/mutant-usb-identity' || github.ref == 'refs/heads/feature/midi-preset-recall-v0102' || github.head_ref == 'feature/midi-preset-recall-v0102'
         uses: actions/upload-artifact@v4
         with:
-          name: mutant-v0101-usb-preview-site
+          name: ${{ (github.ref == 'refs/heads/feature/midi-preset-recall-v0102' || github.head_ref == 'feature/midi-preset-recall-v0102') && 'mutant-v0102-preset-preview-site' || 'mutant-v0101-usb-preview-site' }}
           path: build/mutant-site/
           if-no-files-found: error

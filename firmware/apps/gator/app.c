@@ -1489,6 +1489,20 @@ static void handle_midi(void)
             note_off(m.d1);
         if (kind == 0xB0u)
             handle_midi_cc(m.d1, m.d2);
+        /* Program Change is a read-only recall of the exact named slot.
+         * Do not wrap out-of-range program numbers or touch the flash bank.
+         * Empty slots retain the current sound and running mutation. */
+        if (kind == 0xC0u && m.d1 < PRESETS) {
+            if (bank.used & (1u << m.d1)) {
+                macro_all_notes_off();
+                lo_all_off();
+                vo_all_off();
+                hy_all_off();
+                an_all_off();
+                av_all_off();
+            }
+            preset_select(m.d1);
+        }
         if (kind == 0xD0u)
             aftertouch = m.d1;
         if (kind == 0xE0u)

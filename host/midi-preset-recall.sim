@@ -1,0 +1,91 @@
+# v0.10.2: exact channel-filtered Program Change, no flash writes.
+master 900
+frames 3
+legacy_bank
+echo BEFORE
+library_state
+# CH16 using the same physical device settings gesture as MIDI performance test.
+btn GLO down
+frames 48
+btn GLO up
+frames 2
+btn GLO down
+frames 48
+btn GLO up
+frames 2
+knob K2 16
+frames 2
+btn HOME down
+frames 1
+btn HOME up
+frames 2
+echo CHANNEL
+state
+# Slot 4 contains known legacy test data.
+midi 0xC0 3 0
+frames 2
+echo WRONG_CHANNEL
+library_state
+midi 0xCF 3 0
+frames 2
+echo SLOT4
+library_state
+echo SLOT4_SOUND
+state
+midi 0xBF 27 27
+frames 2
+midi 0xBF 48 127
+midi 0xBF 44 127
+frames 4
+echo MUTATING
+state
+# Empty slot 25 and out-of-range program must not recall or stop mutation.
+midi 0xCF 24 0
+frames 2
+echo EMPTY
+library_state
+echo EMPTY_SOUND
+state
+midi 0xCF 32 0
+frames 2
+echo INVALID
+library_state
+echo INVALID_SOUND
+state
+# Valid PC restores all stored fields and stops mutation.
+midi 0xCF 3 0
+frames 2
+echo RECALL4
+library_state
+echo RECALL4_SOUND
+state
+midi 0xCF 15 0
+frames 2
+echo SLOT16
+library_state
+echo SLOT16_SOUND
+state
+# Save a known engine into the previously empty slot 32 using existing UI.
+midi 0xBF 27 28
+frames 2
+btn SAVE down
+frames 1
+btn SAVE up
+frames 2
+knob SELECT 16
+frames 3
+btn SAVE down
+frames 1
+btn SAVE up
+frames 2
+echo SAVED32
+library_state
+midi 0xCF 3 0
+frames 2
+midi 0xCF 31 0
+frames 2
+echo RECALL32
+library_state
+echo RECALL32_SOUND
+state
+quit
